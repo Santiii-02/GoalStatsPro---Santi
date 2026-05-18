@@ -1,0 +1,206 @@
+<div class="container fade-in" *ngIf="team">
+
+  <div class="mb-3">
+    <p-button label="Volver" icon="pi pi-arrow-left" routerLink="/" styleClass="p-button-text"></p-button>
+  </div>
+
+  <div class="hero-team" 
+    [ngStyle]="{'background-image': getHeroBackground()}"
+    style="background-color: #2c3e50;">
+
+    <div class="overlay">
+      <div class="team-header-content">
+
+        <img [src]="team.strTeamBadge || team['strBadge'] || 'assets/images/Logo.png'" 
+          alt="Escudo" 
+          class="big-badge"
+          onerror="this.src='assets/images/Logo.png'">
+
+        <div class="team-info">
+          <div class="title-and-fav">
+            <h1>{{ team.strTeam }}</h1>
+
+            <p-button *ngIf="authService.user$ | async" [icon]="isFavorite ? 'pi pi-star-fill' : 'pi pi-star'"
+              (onClick)="toggleFavorite()" [loading]="isFavLoading"
+              [styleClass]="isFavorite ? 'p-button-rounded p-button-warning fav-btn' : 'p-button-rounded p-button-outlined p-button-secondary fav-btn'"
+              [pTooltip]="isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'" tooltipPosition="top">
+            </p-button>
+          </div>
+
+
+          <p class="mb-2 mt-2">
+            <i class="pi pi-map-marker"></i>
+            {{ team.strStadium || 'Estadio no disponible' }}
+            <span *ngIf="team.intFormedYear">({{ team.intFormedYear }})</span>
+          </p>
+          <span class="league-tag">{{ team.strLeague }}</span>
+
+          <div class="social-links mt-3" *ngIf="team.strTwitter || team.strInstagram || team.strYoutube">
+            <a *ngIf="team.strTwitter" [href]="formatUrl(team.strTwitter)" target="_blank" class="social-icon twitter" pTooltip="Twitter" tooltipPosition="bottom"><i class="pi pi-twitter"></i></a>
+            <a *ngIf="team.strInstagram" [href]="formatUrl(team.strInstagram)" target="_blank" class="social-icon instagram" pTooltip="Instagram" tooltipPosition="bottom"><i class="pi pi-instagram"></i></a>
+            <a *ngIf="team.strYoutube" [href]="formatUrl(team.strYoutube)" target="_blank" class="social-icon youtube" pTooltip="YouTube" tooltipPosition="bottom"><i class="pi pi-youtube"></i></a>
+          </div>
+
+          <div class="team-form mt-3" *ngIf="teamForm.length > 0">
+            <span class="text-white-alpha-70 small text-uppercase fw-bold me-2" style="font-size: 0.8rem;">Racha:</span>
+            <span *ngFor="let result of teamForm" 
+              class="form-badge" 
+              [ngClass]="getFormColorClass(result)"
+              [title]="result === 'V' ? 'Victoria' : result === 'E' ? 'Empate' : 'Derrota'">
+              {{ result }}
+            </span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="season-stats-container mt-4">
+    <div class="season-stats-card">
+      <h3 class="mb-3 text-center"><i class="pi pi-chart-bar me-2"></i> Estadísticas LaLiga 25/26</h3>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-value">{{ matchStats.played }}</span>
+          <span class="stat-label">Jugados</span>
+        </div>
+        <div class="stat-box win">
+          <span class="stat-value">{{ matchStats.wins }}</span>
+          <span class="stat-label">Victorias</span>
+        </div>
+        <div class="stat-box draw">
+          <span class="stat-value">{{ matchStats.draws }}</span>
+          <span class="stat-label">Empates</span>
+        </div>
+        <div class="stat-box loss">
+          <span class="stat-value">{{ matchStats.losses }}</span>
+          <span class="stat-label">Derrotas</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="matches-section mt-5">
+    <div class="matches-header mb-4">
+      <h3>Partidos</h3>
+      <p-dropdown 
+        [options]="matchFilterOptions" 
+        [(ngModel)]="selectedMatchType" 
+        (onChange)="onMatchTypeChange()"
+        styleClass="custom-dropdown">
+      </p-dropdown>
+    </div>
+
+    <div *ngIf="displayedMatches.length === 0" class="alert alert-secondary">
+      No hay partidos disponibles para esta selección.
+    </div>
+
+    <div class="matches-list">
+      <div class="match-row" *ngFor="let match of displayedMatches" (click)="goToMatch(match)">
+        
+        <div class="match-meta">
+          <span class="round-badge" *ngIf="getRoundLabel(match)">{{ getRoundLabel(match) }}</span>
+          <div class="match-date">
+            <i class="pi pi-calendar me-1"></i>
+            {{ match.eventStartTime * 1000 | date:'dd/MM/yyyy HH:mm' }}
+          </div>
+        </div>
+
+        <div class="match-teams">
+          <span class="team-name" style="text-align: right;" [class.fw-bold]="match.homeName === team.strTeam">{{ match.homeName }}</span>
+          
+          <div class="match-score">
+            <ng-container *ngIf="selectedMatchType === 'past'; else noScore">
+              <span class="score-badge">{{ match.homeScore }} - {{ match.awayScore }}</span>
+            </ng-container>
+            <ng-template #noScore>
+              <span class="vs-badge">VS</span>
+            </ng-template>
+          </div>
+
+          <span class="team-name" style="text-align: left;" [class.fw-bold]="match.awayName === team.strTeam">{{ match.awayName }}</span>          
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-5" *ngIf="cleanedHistoryText">
+    <h3 class="mb-3">Historia</h3>
+    
+    <div class="description-section">
+      <div class="history-content">
+        <p [class.truncated]="!showFullHistory">
+          {{ showFullHistory ? cleanedHistoryText : (cleanedHistoryText | slice:0:400) + (cleanedHistoryText.length > 400 ? '...' : '') }}
+        </p>
+        
+        <button *ngIf="cleanedHistoryText.length > 400" 
+                class="btn-read-more" 
+                (click)="toggleHistory()">
+          {{ showFullHistory ? 'Leer menos' : 'Leer más' }}
+          <i class="pi" [ngClass]="showFullHistory ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-5" *ngIf="team.strEquipment">
+    <h3 class="mb-3">Equipación</h3>
+    
+    <div class="players-grid">
+      <div class="player-card fade-in" style="cursor: default; max-width: 200px;">
+        
+        <div class="player-img-container" style="padding: 15px;">
+          <img [src]="team.strEquipment" 
+              alt="Equipación {{ team.strTeam }}" 
+              loading="lazy" 
+              style="object-fit: contain;">
+        </div>
+
+        <div class="player-info">
+          <strong>Equipación Titular</strong>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-5">
+    <h3 class="mb-3">Plantilla Principal</h3>
+
+    <div *ngIf="players.length === 0" class="alert alert-info">
+      No se encontraron jugadores disponibles para este equipo.
+    </div>
+
+    <div class="players-grid">
+      <div class="player-card fade-in" *ngFor="let player of players" (click)="goToPlayer(player.idPlayer)">
+
+        <div class="player-img-container">
+          <img [src]="player.strCutout || player.strThumb || 'assets/images/player-placeholder.png'"
+            alt="{{ player.strPlayer }}" 
+            loading="lazy"
+            onerror="this.src='https://www.thesportsdb.com/images/media/player/cutout/default.png'">
+        </div>
+
+        <div class="player-info">
+          <strong>{{ player.strPlayer }}</strong>
+
+          <span class="position-badge" 
+              [ngClass]="getPlayerRole(player.strPosition)">
+            {{ translatePosition(player.strPosition) }}
+          </span>
+
+          <div class="nationality" *ngIf="player.strNationality">
+            <small>📍 {{ player.strNationality }}</small>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div *ngIf="loading" class="text-center mt-5">
+  <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+  <p>Cargando ficha del equipo...</p>
+</div>
